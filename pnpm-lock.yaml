@@ -249,8 +249,8 @@ catalogs:
       specifier: ~7.0.2
       version: 7.0.2
     varlock:
-      specifier: ^1.24.0
-      version: 1.24.0
+      specifier: ^1.25.0
+      version: 1.25.0
     vite:
       specifier: ^8.3.0
       version: 8.3.0
@@ -418,10 +418,13 @@ importers:
     devDependencies:
       '@baymutt/varlock-plugin':
         specifier: 'catalog:'
-        version: 0.8.0(varlock@1.24.0)
+        version: 0.8.0(varlock@1.25.0)
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.0.0(effect@4.0.0)(vitest@5.0.1(@opentelemetry/api@1.9.1)(@types/node@24.13.4)(happy-dom@20.11.2)(jsdom@30.0.1(@noble/hashes@2.4.0))(vite@8.3.0(@types/node@24.13.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1)))
+      '@internal/cf-deploy':
+        specifier: workspace:*
+        version: link:../../internal/cf-deploy
       '@internal/effect-api':
         specifier: workspace:*
         version: link:../../internal/effect-api
@@ -430,13 +433,22 @@ importers:
         version: 24.13.4
       varlock:
         specifier: 'catalog:'
-        version: 1.24.0
+        version: 1.25.0
       vitest:
         specifier: 'catalog:'
         version: 5.0.1(@opentelemetry/api@1.9.1)(@types/node@24.13.4)(happy-dom@20.11.2)(jsdom@30.0.1(@noble/hashes@2.4.0))(vite@8.3.0(@types/node@24.13.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
       wrangler:
         specifier: 'catalog:'
         version: 4.158.0(@types/node@24.13.4)
+
+  internal/cf-deploy:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.13.4
+        version: 24.13.4
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.1(@opentelemetry/api@1.9.1)(@types/node@24.13.4)(happy-dom@20.11.2)(jsdom@30.0.1(@noble/hashes@2.4.0))(vite@8.3.0(@types/node@24.13.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.1))
 
   internal/effect-api:
     dependencies:
@@ -3703,8 +3715,8 @@ packages:
     resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
     hasBin: true
 
-  varlock@1.24.0:
-    resolution: {integrity: sha512-BSns65LcQUfW8jzx/4wKfL7CYlfEzK8YwhGBS5OOzzmAyK/zooNCERvDhnjVOcFqWDcZVBSxB3tmo1FWeHRqMA==}
+  varlock@1.25.0:
+    resolution: {integrity: sha512-SBTZzrqQD+er1dPCJLE/BzHsCHKJj6j3HHuJHq4b+erDB06MS3MZ/EUgXwKkCytYiM97BZyLk8Plf6Qs2ezkGg==}
     engines: {bun: '>=1.3.3', node: '>=22.3.0'}
     hasBin: true
 
@@ -4113,9 +4125,9 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.0
 
-  '@baymutt/varlock-plugin@0.8.0(varlock@1.24.0)':
+  '@baymutt/varlock-plugin@0.8.0(varlock@1.25.0)':
     dependencies:
-      varlock: 1.24.0
+      varlock: 1.25.0
 
   '@biomejs/biome@2.5.13':
     optionalDependencies:
@@ -6906,7 +6918,7 @@ snapshots:
 
   uuid@14.0.3: {}
 
-  varlock@1.24.0:
+  varlock@1.25.0:
     optionalDependencies:
       '@varlock/native-helper-darwin': 1.24.0
       '@varlock/native-helper-linux-arm64': 1.24.0

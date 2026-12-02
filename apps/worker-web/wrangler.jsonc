@@ -48,7 +48,7 @@
   ],
   // Hourly sweep of expired PoW challenges and old sliding-window write events.
   "triggers": { "crons": ["17 * * * *"] },
-  // Domain cryptnote.fsh.ba is passed at deploy (`--domains` in scripts/deploy-worker.ts), not as
+  // Domain cryptnote.fsh.ba is passed at deploy (`--domains` in the `deploy` script), not as
   // a route here, so `wrangler dev` answers local requests on localhost.
   "workers_dev": false,
   "preview_urls": false,

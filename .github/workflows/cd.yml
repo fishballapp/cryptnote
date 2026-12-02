@@ -13,8 +13,8 @@ jobs:
     name: Gates
     uses: ./.github/workflows/ci.yml
 
-  # Builds the SPA, loads the deploy token from baymutt via varlock, applies D1 migrations,
-  # and deploys the Worker (apps/worker-web).
+  # Builds the SPA, loads the deploy token from baymutt via varlock, then `cf-deploy` applies the
+  # D1 migrations and deploys the Worker (apps/worker-web's `deploy` script).
   deploy:
     name: Deploy cryptnote.fsh.ba
     needs: gates

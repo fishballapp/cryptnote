@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "node scripts/assemble-assets.ts --allow-missing && wrangler d1 migrations apply cryptnote --local && wrangler dev --port ${CRYPTNOTE_WORKER_PORT:-8792} --inspector-port ${CRYPTNOTE_WORKER_INSPECTOR_PORT:-9243}",
     "build": "pnpm -F @cryptnote/web build && node scripts/assemble-assets.ts",
-    "deploy": "varlock run -- node scripts/deploy-worker.ts",
+    "deploy": "pnpm run build && varlock run --include-internal -- cf-deploy --domains cryptnote.fsh.ba --migrate",
     "cf-typegen": "wrangler types",
     "test": "vitest run",
     "check:effect": "effect-tsgo diagnostics --project tsconfig.wrangler.json --format text"
@@ -23,6 +23,7 @@
   "devDependencies": {
     "@baymutt/varlock-plugin": "catalog:",
     "@effect/vitest": "catalog:",
+    "@internal/cf-deploy": "workspace:*",
     "@internal/effect-api": "workspace:*",
     "@types/node": "catalog:",
     "varlock": "catalog:",
