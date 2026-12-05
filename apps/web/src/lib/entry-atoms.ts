@@ -7,11 +7,12 @@ import {
   sealEntry,
   VaultError,
 } from '@cryptnote/crypto';
+import { faultsAsDefects } from '@internal/effect-api';
 import * as Cause from 'effect/Cause';
 import * as Effect from 'effect/Effect';
 import * as Predicate from 'effect/Predicate';
 import * as Schema from 'effect/Schema';
-import { ApiClient, faultsAsDefects } from './api.ts';
+import { ApiClient } from './api.ts';
 import { solveChallengeOffThread } from './pow-client.ts';
 
 export class EntryCryptoError extends Schema.TaggedError<EntryCryptoError>()('EntryCryptoError', {

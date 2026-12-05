@@ -8,13 +8,15 @@
 
 import { MAX_ENCRYPTED_BYTES } from '@cryptnote/crypto/constants';
 import { POW_CONFIG } from '@cryptnote/crypto/pow';
-import { coded, ErrorMessageSchema } from '@internal/effect-api';
+import { coded, ErrorMessageSchema, InvalidRequestError } from '@internal/effect-api';
 import * as HttpApi from 'effect/http-api/HttpApi';
 import * as HttpApiEndpoint from 'effect/http-api/HttpApiEndpoint';
 import * as HttpApiGroup from 'effect/http-api/HttpApiGroup';
 import * as HttpApiMiddleware from 'effect/http-api/HttpApiMiddleware';
 import * as OpenApi from 'effect/http-api/OpenApi';
 import * as Schema from 'effect/Schema';
+
+export { InvalidRequestError } from '@internal/effect-api';
 
 /** Maximum JSON body size accepted by PUT /api/v1/notes/:id (256 KiB ciphertext + envelope). */
 export const MAX_SAVE_REQUEST_BYTES = MAX_ENCRYPTED_BYTES + 4096;
@@ -30,12 +32,6 @@ export const CHALLENGE_NONCE_PATTERN = /^[a-f0-9]{32}$/u;
 
 /** Proof string supplied by the client PoW solver. */
 export const CHALLENGE_PROOF_PATTERN = /^[A-Za-z0-9_-]{1,64}$/u;
-
-export class InvalidRequestError extends Schema.TaggedError<InvalidRequestError>()(
-  'InvalidRequestError',
-  { message: ErrorMessageSchema },
-  { httpApiStatus: 400 },
-) {}
 
 export const ChallengeFailureReasonSchema = Schema.Literals(['unknown', 'expired', 'invalid']);
 export type ChallengeFailureReason = typeof ChallengeFailureReasonSchema.Type;

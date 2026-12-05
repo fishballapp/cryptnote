@@ -19,6 +19,7 @@
     "@excalidraw/excalidraw": "catalog:",
     "@fontsource-variable/geist-mono": "catalog:",
     "@fontsource-variable/schibsted-grotesk": "catalog:",
+    "@internal/effect-api": "workspace:*",
     "@phosphor-icons/react": "catalog:",
     "@tanstack/react-router": "catalog:",
     "class-variance-authority": "catalog:",
