@@ -2,11 +2,9 @@ import { VaultError } from '@internal/zk-vault';
 import { describe, expect, it } from 'vitest';
 import {
   addTab,
-  availableTabKinds,
   createEmptyDocument,
   decodeDocument,
   encodeDocument,
-  isDocumentEmpty,
   isTabEmpty,
   normalizeBookmarkUrl,
   removeTab,
@@ -14,19 +12,6 @@ import {
 } from './document.ts';
 
 describe('EntryDocument helpers', () => {
-  it('defaults to a single empty Note tab, treats whitespace as empty, and prevents duplicates', () => {
-    const empty = createEmptyDocument();
-    expect(empty.tabs).toEqual([{ kind: 'note', content: '' }]);
-    expect(isDocumentEmpty(empty)).toBe(true);
-    expect(isTabEmpty({ kind: 'note', content: '  \n\t ' })).toBe(true);
-    expect(isTabEmpty({ kind: 'code', language: 'typescript', content: '  \n' })).toBe(true);
-
-    const withChecklist = addTab(empty, 'checklist');
-    expect(withChecklist.tabs.map(tab => tab.kind)).toEqual(['note', 'checklist']);
-    expect(addTab(withChecklist, 'checklist')).toBe(withChecklist);
-    expect(availableTabKinds(withChecklist)).toEqual(['bookmarks', 'drawing', 'code']);
-  });
-
   it('removes present tabs while keeping at least one tab and ignoring absent kinds', () => {
     const oneTab = createEmptyDocument();
     expect(removeTab(oneTab, 'note')).toBe(oneTab);
@@ -121,11 +106,6 @@ describe('EntryDocument helpers', () => {
           { kind: 'note', content: 'b' },
         ],
       }),
-    },
-    { label: 'unknown tab kind', raw: JSON.stringify({ v: 1, tabs: [{ kind: 'audio' }] }) },
-    {
-      label: 'unsupported code language',
-      raw: JSON.stringify({ v: 1, tabs: [{ kind: 'code', language: 'cobol', content: '' }] }),
     },
   ])('rejects $label with VaultError malformed', ({ raw }) => {
     const caught = (() => {

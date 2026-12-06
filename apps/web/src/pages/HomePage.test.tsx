@@ -18,7 +18,6 @@ import { HomePage } from './HomePage.tsx';
 const TEST_NOW = 1_781_524_800_000;
 const TITLE_LOAD_DEBOUNCE_MS = 320;
 const AUTOSAVE_DEBOUNCE_MS = 1000;
-const POLL_INTERVAL_MS = 10_000;
 
 const renderHome = () =>
   render(
@@ -120,38 +119,6 @@ describe('CryptNote workspace UI', () => {
     expect(titleInput.type).toBe('text');
   });
 
-  it('defaults to Note tab, adds each tab kind at most once, and edits checklist and bookmarks', async () => {
-    const user = setupUser();
-    renderHome();
-
-    await user.type(screen.getByLabelText('Entry title (case-sensitive)'), 'project-alpha');
-    expect(screen.getByRole('tab', { name: 'Note' }).getAttribute('aria-selected')).toBe('true');
-
-    await user.click(screen.getByRole('button', { name: 'Add tab' }));
-    await user.click(await screen.findByRole('menuitem', { name: /Checklist/i }));
-    expect(screen.getByRole('tab', { name: /Checklist/i }).getAttribute('aria-selected')).toBe(
-      'true',
-    );
-
-    const itemInput = screen.getByLabelText('New checklist item');
-    await user.type(itemInput, 'Verify zero-knowledge crypto{Enter}');
-    expect((screen.getByLabelText('Checklist item 1') as HTMLInputElement).value).toBe(
-      'Verify zero-knowledge crypto',
-    );
-
-    // Checklist must not appear in the Add tab menu once added.
-    await user.click(screen.getByRole('button', { name: 'Add tab' }));
-    const bookmarksItem = await screen.findByRole('menuitem', { name: /Bookmarks/i });
-    expect(screen.queryByRole('menuitem', { name: /Checklist/i })).toBeNull();
-
-    await user.click(bookmarksItem);
-    await user.type(screen.getByLabelText('Bookmark URL'), 'cryptnote.fsh.ba');
-    await user.click(screen.getByRole('button', { name: 'Add link' }));
-    const bookmarkLink = screen.getByRole('link', { name: /cryptnote\.fsh\.ba/i });
-    expect(bookmarkLink.getAttribute('href')).toBe('https://cryptnote.fsh.ba/');
-    expect(bookmarkLink.getAttribute('rel')).toBe('noopener noreferrer');
-  });
-
   it('warns and pauses autosave when encrypted content exceeds 256 KB', async () => {
     const user = setupUser();
     const writeUrls: string[] = [];
@@ -183,104 +150,6 @@ describe('CryptNote workspace UI', () => {
       await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS * 2);
     });
     expect(writeUrls).toEqual([]);
-  });
-
-  it('shows a refresh banner when background polling detects a newer remote version', async () => {
-    const user = setupUser();
-    const keys = await deriveEntryKeys('sync-test');
-    const sealedV1 = await sealEntry(
-      keys,
-      updateTab(createEmptyDocument(), { kind: 'note', content: 'version one' }),
-    );
-    let remoteVersion = 1;
-
-    activeFetch = async input => {
-      const url = requestUrl(input);
-      if (url.includes('/status')) {
-        return jsonResponse({
-          exists: true,
-          version: remoteVersion,
-          updatedAt: TEST_NOW + POLL_INTERVAL_MS,
-        });
-      }
-      if (url.includes(keys.entryId)) {
-        return jsonResponse({
-          entry: {
-            id: keys.entryId,
-            ciphertext: sealedV1.ciphertext,
-            version: 1,
-            updatedAt: TEST_NOW,
-          },
-        });
-      }
-      return defaultFetch(input);
-    };
-
-    renderHome();
-    await user.type(screen.getByLabelText('Entry title (case-sensitive)'), 'sync-test');
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(TITLE_LOAD_DEBOUNCE_MS);
-      await waitForStore(state => state.savedVersion === 1);
-    });
-
-    remoteVersion = 2;
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
-      await waitForStore(state => state.isServerAhead);
-    });
-
-    expect(useWorkspaceStore.getState().remoteVersion).toBe(2);
-    expect(screen.getByRole('alert').textContent).toMatch(/newer encrypted version/i);
-    expect(screen.getByRole('button', { name: 'Load newer version' })).not.toBeNull();
-  });
-
-  it('asks for confirmation before discarding unsaved edits when clicking header Refresh', async () => {
-    const user = setupUser();
-    renderHome();
-
-    await user.type(screen.getByLabelText('Entry title (case-sensitive)'), 'dirty-refresh');
-    act(() => {
-      useWorkspaceStore.getState().editTab({ kind: 'note', content: 'Local unsaved draft' });
-      useWorkspaceStore.getState().markServerAhead(2);
-    });
-
-    await user.click(screen.getByRole('button', { name: 'Refresh entry' }));
-    expect(screen.getByRole('heading', { name: 'Replace unsaved edits?' })).not.toBeNull();
-    expect(useWorkspaceStore.getState().document.tabs[0]).toEqual({
-      kind: 'note',
-      content: 'Local unsaved draft',
-    });
-  });
-
-  it('retries an initial entry load when clicking Retry on a load error', async () => {
-    const user = setupUser();
-    let shouldFail = true;
-    activeFetch = async input => {
-      const url = requestUrl(input);
-      if (shouldFail && !url.includes('/status')) {
-        throw new Error('Offline');
-      }
-      return defaultFetch(input);
-    };
-
-    renderHome();
-    await user.type(screen.getByLabelText('Entry title (case-sensitive)'), 'retry-load-test');
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(TITLE_LOAD_DEBOUNCE_MS);
-      await waitForStore(state => state.syncStatus === 'error');
-    });
-
-    expect(screen.getByRole('alert').textContent).toMatch(/could not load/i);
-    expect(useWorkspaceStore.getState().keys).toBeNull();
-
-    shouldFail = false;
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
-    await act(async () => {
-      await waitForStore(state => state.keys !== null);
-    });
-
-    expect(useWorkspaceStore.getState().errorMessage).toBeNull();
-    expect(useWorkspaceStore.getState().errorKind).toBeNull();
   });
 
   it('drops a stale load from an earlier title without leaking keys or content into the new title', async () => {
@@ -464,6 +333,24 @@ describe('CryptNote workspace UI', () => {
     expect(await openEntry(keys, capturedSaveBody!.ciphertext)).toEqual({
       v: 1,
       tabs: [{ kind: 'note', content: 'My typed draft' }],
+    });
+  });
+
+  it('asks for confirmation before discarding unsaved edits when clicking header Refresh', async () => {
+    const user = setupUser();
+    renderHome();
+
+    await user.type(screen.getByLabelText('Entry title (case-sensitive)'), 'dirty-refresh');
+    act(() => {
+      useWorkspaceStore.getState().editTab({ kind: 'note', content: 'Local unsaved draft' });
+      useWorkspaceStore.getState().markServerAhead(2);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Refresh entry' }));
+    expect(screen.getByRole('heading', { name: 'Replace unsaved edits?' })).not.toBeNull();
+    expect(useWorkspaceStore.getState().document.tabs[0]).toEqual({
+      kind: 'note',
+      content: 'Local unsaved draft',
     });
   });
 

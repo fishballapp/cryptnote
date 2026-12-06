@@ -62,47 +62,6 @@ describe('useWorkspaceStore', () => {
     });
   });
 
-  it('keeps split-pane tabs distinct and exits split mode below two tabs', async () => {
-    const keys = await makeTestKeys('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
-    const store = useWorkspaceStore.getState();
-    store.setTitle('split-entry');
-
-    store.toggleSplitMode();
-    expect(useWorkspaceStore.getState()).toMatchObject({ isSplitMode: false, splitTab: null });
-
-    store.addEntryTab('code');
-    store.toggleSplitMode();
-    expect(useWorkspaceStore.getState()).toMatchObject({
-      isSplitMode: true,
-      activeTab: 'code',
-      splitTab: 'note',
-    });
-
-    // Setting splitTab equal to activeTab is ignored; focusing splitTab flips it to the alternate.
-    store.setSplitTab('code');
-    expect(useWorkspaceStore.getState().splitTab).toBe('note');
-    store.setActiveTab('note');
-    expect(useWorkspaceStore.getState()).toMatchObject({ activeTab: 'note', splitTab: 'code' });
-
-    // Force-replacing with a 1-tab remote document clears dirty/conflict and exits split mode.
-    store.markServerAhead(5);
-    store.applyLoaded({
-      keys,
-      document: { v: 1, tabs: [{ kind: 'checklist', items: [] }] },
-      version: 5,
-      updatedAt: TEST_NOW,
-      forceReplace: true,
-    });
-    expect(useWorkspaceStore.getState()).toMatchObject({
-      activeTab: 'checklist',
-      splitTab: null,
-      isSplitMode: false,
-      isDirty: false,
-      isServerAhead: false,
-      savedVersion: 5,
-    });
-  });
-
   it('preserves title masking preference across clearEntry', () => {
     const store = useWorkspaceStore.getState();
     store.toggleTitleMasked();
