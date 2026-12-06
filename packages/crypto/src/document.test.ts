@@ -1,3 +1,4 @@
+import { VaultError } from '@internal/zk-vault';
 import { describe, expect, it } from 'vitest';
 import {
   addTab,
@@ -13,10 +14,12 @@ import {
 } from './document.ts';
 
 describe('EntryDocument helpers', () => {
-  it('defaults to a single empty Note tab and prevents duplicate tab kinds', () => {
+  it('defaults to a single empty Note tab, treats whitespace as empty, and prevents duplicates', () => {
     const empty = createEmptyDocument();
     expect(empty.tabs).toEqual([{ kind: 'note', content: '' }]);
     expect(isDocumentEmpty(empty)).toBe(true);
+    expect(isTabEmpty({ kind: 'note', content: '  \n\t ' })).toBe(true);
+    expect(isTabEmpty({ kind: 'code', language: 'typescript', content: '  \n' })).toBe(true);
 
     const withChecklist = addTab(empty, 'checklist');
     expect(withChecklist.tabs.map(tab => tab.kind)).toEqual(['note', 'checklist']);
@@ -24,11 +27,13 @@ describe('EntryDocument helpers', () => {
     expect(availableTabKinds(withChecklist)).toEqual(['bookmarks', 'drawing', 'code']);
   });
 
-  it('allows removing tabs while keeping at least one tab', () => {
+  it('removes present tabs while keeping at least one tab and ignoring absent kinds', () => {
     const oneTab = createEmptyDocument();
     expect(removeTab(oneTab, 'note')).toBe(oneTab);
 
     const twoTabs = addTab(oneTab, 'code');
+    expect(removeTab(twoTabs, 'bookmarks')).toBe(twoTabs);
+
     const afterRemoveNote = removeTab(twoTabs, 'note');
     expect(afterRemoveNote.tabs.map(tab => tab.kind)).toEqual(['code']);
     expect(removeTab(afterRemoveNote, 'code')).toBe(afterRemoveNote);
@@ -86,27 +91,67 @@ describe('EntryDocument helpers', () => {
     expect(decodeDocument(encodeDocument(populated))).toEqual(populated);
   });
 
-  it('rejects duplicate tab kinds or empty tab arrays on decode', () => {
-    expect(() =>
-      decodeDocument(
-        JSON.stringify({
-          v: 1,
-          tabs: [
-            { kind: 'note', content: 'a' },
-            { kind: 'note', content: 'b' },
-          ],
-        }),
-      ),
-    ).toThrow(/malformed/);
-
-    expect(() => decodeDocument(JSON.stringify({ v: 1, tabs: [] }))).toThrow(/malformed/);
+  it('decodes a pinned v1 JSON snapshot without optional drawing files byte-identically', () => {
+    const snapshot =
+      '{"v":1,"tabs":[{"kind":"note","content":"saved note"},{"kind":"drawing","elements":[]}]}';
+    const decoded = decodeDocument(snapshot);
+    expect(decoded).toEqual({
+      v: 1,
+      tabs: [
+        { kind: 'note', content: 'saved note' },
+        { kind: 'drawing', elements: [] },
+      ],
+    });
+    expect(encodeDocument(decoded)).toBe(snapshot);
   });
 
-  it('normalizes safe bookmark URLs and rejects unsafe schemes', () => {
+  it.each([
+    { label: 'invalid JSON', raw: '{not-json' },
+    {
+      label: 'unsupported version',
+      raw: JSON.stringify({ v: 2, tabs: [{ kind: 'note', content: '' }] }),
+    },
+    { label: 'empty tabs array', raw: JSON.stringify({ v: 1, tabs: [] }) },
+    {
+      label: 'duplicate tab kinds',
+      raw: JSON.stringify({
+        v: 1,
+        tabs: [
+          { kind: 'note', content: 'a' },
+          { kind: 'note', content: 'b' },
+        ],
+      }),
+    },
+    { label: 'unknown tab kind', raw: JSON.stringify({ v: 1, tabs: [{ kind: 'audio' }] }) },
+    {
+      label: 'unsupported code language',
+      raw: JSON.stringify({ v: 1, tabs: [{ kind: 'code', language: 'cobol', content: '' }] }),
+    },
+  ])('rejects $label with VaultError malformed', ({ raw }) => {
+    const caught = (() => {
+      try {
+        decodeDocument(raw);
+        return null;
+      } catch (error) {
+        return error;
+      }
+    })();
+    expect(caught).toBeInstanceOf(VaultError);
+    expect(caught).toMatchObject({ code: 'malformed' });
+  });
+
+  it('normalizes http/https bookmark URLs and rejects unsafe schemes', () => {
     expect(normalizeBookmarkUrl('example.com/path?a=1')).toBe('https://example.com/path?a=1');
+    expect(normalizeBookmarkUrl('  https://example.com  ')).toBe('https://example.com/');
     expect(normalizeBookmarkUrl('http://localhost:5184/test')).toBe('http://localhost:5184/test');
     expect(normalizeBookmarkUrl('javascript:alert(1)')).toBeNull();
+    expect(normalizeBookmarkUrl('  JAVASCRIPT:alert(1)')).toBeNull();
     expect(normalizeBookmarkUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
+    expect(normalizeBookmarkUrl('vbscript:msgbox(1)')).toBeNull();
+    expect(normalizeBookmarkUrl('file:///etc/passwd')).toBeNull();
+    expect(normalizeBookmarkUrl('blob:https://example.com/id')).toBeNull();
+    expect(normalizeBookmarkUrl('ftp://example.com')).toBeNull();
+    expect(normalizeBookmarkUrl('https://')).toBeNull();
     expect(normalizeBookmarkUrl('   ')).toBeNull();
   });
 });
