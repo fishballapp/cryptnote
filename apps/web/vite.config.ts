@@ -38,7 +38,7 @@ const FONT_MIME: Record<string, string> = {
  * Also points Excalidraw's hardcoded `ASSETS_FALLBACK_URL` (`https://esm.sh/...`) at our same-origin
  * asset path: Excalidraw 0.18 unconditionally appends `ASSETS_FALLBACK_URL` to every `FontFace`
  * source list even when `window.EXCALIDRAW_ASSET_PATH` is set, which makes Chromium fire CSP
- * violations on every font face. (Tracked in `projects/cryptnote/DECISIONS.md`.)
+ * violations on every font face.
  */
 const EXCALIDRAW_CDN_FALLBACK_PATTERN =
   /("ASSETS_FALLBACK_URL",\s*)`https:\/\/esm\.sh\/[^`]*`[^`]*`[^`]*`(?=\))/u;
