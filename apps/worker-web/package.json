@@ -6,12 +6,12 @@
   "type": "module",
   "description": "CryptNote's single Cloudflare Worker (cryptnote-web): serves the SPA static assets and the /api/v1 encrypted storage API backed by D1.",
   "scripts": {
-    "dev": "node scripts/assemble-assets.ts --allow-missing && wrangler d1 migrations apply cryptnote --local && wrangler dev --port ${CRYPTNOTE_WORKER_PORT:-8792} --inspector-port ${CRYPTNOTE_WORKER_INSPECTOR_PORT:-9243}",
+    "dev": "node scripts/assemble-assets.ts --allow-missing && cf d1 migrations apply d74462ed-9b1c-452f-99d9-5cb10cc92af4 --local && cf dev",
     "build": "pnpm -F @cryptnote/web build && node scripts/assemble-assets.ts",
-    "deploy": "pnpm run build && varlock run --include-internal -- cf-deploy --domains cryptnote.fsh.ba --migrate",
-    "cf-typegen": "wrangler types",
+    "deploy": "pnpm run build && varlock run --include-internal -- cf-deploy --migrate",
+    "cf-typegen": "cf workers types",
     "test": "vitest run",
-    "check:effect": "effect-tsgo diagnostics --project tsconfig.wrangler.json --format text"
+    "check:effect": "effect-tsgo diagnostics --project tsconfig.worker.json --format text"
   },
   "dependencies": {
     "@cryptnote/api": "workspace:*",
@@ -22,12 +22,14 @@
   },
   "devDependencies": {
     "@baymutt/varlock-plugin": "catalog:",
+    "@cloudflare/vite-plugin": "catalog:",
     "@effect/vitest": "catalog:",
     "@internal/cf-deploy": "workspace:*",
     "@internal/effect-api": "workspace:*",
     "@types/node": "catalog:",
+    "cf": "catalog:",
     "varlock": "catalog:",
-    "vitest": "catalog:",
-    "wrangler": "catalog:"
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }

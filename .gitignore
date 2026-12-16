@@ -20,7 +20,9 @@ node_modules
 *.local.*
 *.local/
 
-# build / scratch / wrangler
+# build / scratch / cloudflare
 dist
 tmp
+**/.cloudflare/*
+!**/.cloudflare/types/
 .wrangler
