@@ -20,7 +20,6 @@ overrides:
   "@babel/core": "catalog:"
 allowBuilds:
   "@biomejs/biome": true
-  esbuild: true
   sharp: false
   workerd: true
 catalog:
