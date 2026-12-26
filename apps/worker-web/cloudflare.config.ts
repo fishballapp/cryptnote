@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => ({
     // entry lookup ID is retained in platform telemetry.
     observability: {
       enabled: true,
+      issues: { enabled: true },
       logs: { invocationLogs: false },
     },
     env: {
